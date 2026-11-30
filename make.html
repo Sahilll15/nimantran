@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Make your wedding invite</title>
+  <meta name="description" content="Fill a short form and get an interactive wedding invite link, with a personal link for every guest." />
+  <meta name="theme-color" content="#0F3D3E" />
+  <link rel="icon" href="/img/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700&family=Rozha+One&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/make.css" />
+</head>
+<body>
+  <header class="top">
+    <a href="/" class="brand">Nimantran</a>
+    <p>Fill this in, check the preview, then send each guest their own link.</p>
+  </header>
+
+  <main class="layout">
+    <form id="form" class="panel" autocomplete="off">
+      <fieldset>
+        <legend>The couple</legend>
+        <div class="two">
+          <label>Groom<input name="groom" required maxlength="30"></label>
+          <label>Bride<input name="bride" required maxlength="30"></label>
+        </div>
+        <label>Groom's family line<input name="groomFamily" maxlength="90" placeholder="Son of Smt. ... and Shri ..."></label>
+        <label>Bride's family line<input name="brideFamily" maxlength="90" placeholder="Daughter of Smt. ... and Shri ..."></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>The wedding</legend>
+        <div class="two">
+          <label>Date and time (IST)<input type="datetime-local" name="wedding" required></label>
+          <label>City<input name="city" maxlength="40"></label>
+        </div>
+        <label>Main venue, as you'd type it in Google Maps<input name="venue" maxlength="120"></label>
+        <label>Closing line<input name="note" maxlength="120"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Functions</legend>
+        <div id="events"></div>
+        <div class="row" id="presets"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Photos</legend>
+        <p class="help">Up to 6. They're shrunk on your phone and stay on your phone until you download the invite file.</p>
+        <input type="file" id="photos" accept="image/*" multiple>
+        <div id="story" class="story"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>RSVP</legend>
+        <div class="two">
+          <label>Your WhatsApp number<input name="rsvpPhone" inputmode="tel" maxlength="16" placeholder="91 98xxxxxxxx"></label>
+          <label>Reply by<input type="date" name="rsvpBy"></label>
+        </div>
+        <p class="help">Guests' replies arrive as a WhatsApp message to this number.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Send it</legend>
+        <div class="row">
+          <button type="button" class="btn" id="copyLink">Copy invite link</button>
+          <button type="button" class="btn ghost" id="download">Download with photos</button>
+          <button type="button" class="btn ghost" id="copyPrompt">Copy Claude prompt</button>
+        </div>
+        <p class="help" id="linkNote"></p>
+        <label>Guest names, one per line<textarea id="guests" rows="4" placeholder="Rohan&#10;Priya Aunty&#10;Sharma family"></textarea></label>
+        <ul id="guestLinks" class="guests"></ul>
+      </fieldset>
+    </form>
+
+    <aside class="preview">
+      <div class="phone"><iframe id="pv" title="Invite preview" src="/?open&preview"></iframe></div>
+    </aside>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="/js/make.js"></script>
+</body>
+</html>
