@@ -60,3 +60,32 @@ input:not([type=file]):not([type=color]), textarea, select {
   .phone { height: 560px; max-width: 340px; margin: 0 auto; }
 }
 @media (max-width: 480px) { .two { grid-template-columns: 1fr; } }
+
+/* design gallery */
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.chip { flex: none; border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 5px 12px; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.chip[aria-pressed="true"] { background: var(--peacock); color: #FFF4DE; border-color: var(--peacock); }
+.chip i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 1px rgba(0,0,0,0.15); }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; max-height: 560px; overflow-y: auto; padding: 4px; }
+.mini { position: relative; border: 0; padding: 0; cursor: pointer; background: none; text-align: left; }
+.mini .m-card {
+  position: relative; display: flex; height: 150px; border-radius: 10px; overflow: hidden;
+  background: var(--night); box-shadow: 0 0 0 1px rgba(0,0,0,0.12), 0 6px 14px rgba(15, 61, 62, 0.18);
+  transition: transform 0.15s;
+}
+.mini:hover .m-card { transform: translateY(-2px); }
+.mini[aria-pressed="true"] .m-card { box-shadow: 0 0 0 3px var(--marigold-ui, #F4A300), 0 6px 14px rgba(15, 61, 62, 0.25); }
+.m-door {
+  flex: 1; position: relative;
+  background: radial-gradient(circle, var(--gold-2) 0 1px, transparent 1.5px) 5px 5px / 12px 12px, linear-gradient(170deg, var(--door-1), var(--door-2) 60%, var(--door-3));
+  border: 3px solid var(--door-edge); box-shadow: inset 0 0 0 1px var(--gold-1);
+}
+.m-door i { position: absolute; left: 14%; right: 14%; top: 10%; height: 38%; border: 1px solid var(--gold-1); border-radius: var(--panel-radius); background: var(--jaali-door) center / 12px 12px, linear-gradient(var(--panel-1), var(--panel-2)); }
+.m-door b { position: absolute; left: 14%; right: 14%; bottom: 8%; height: 24%; border: 1px solid var(--gold-1); border-radius: 3px; background: var(--jaali-door) center / 12px 12px, linear-gradient(var(--panel-1), var(--panel-2)); }
+.m-seal {
+  position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); width: 40px; height: 40px; display: grid; place-items: center;
+  border-radius: var(--seal-radius); background: radial-gradient(circle at 38% 32%, var(--seal-1), var(--seal-2) 55%, var(--seal-3));
+  box-shadow: 0 0 0 2px var(--seal-ring), 0 0 0 3px var(--gold-1); color: var(--seal-ink, var(--gold-2)); font: 15px/1 var(--display);
+}
+.m-label { display: block; margin-top: 5px; font-size: 12px; line-height: 1.25; color: #3A4542; }
+.m-label b { display: block; font-weight: 700; color: var(--ink); }

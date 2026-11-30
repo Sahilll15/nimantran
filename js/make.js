@@ -1,4 +1,5 @@
 import { DEMO, encodeConfig } from "./config.js";
+import { THEMES, PALETTES, STYLES, FONTS, themeVars, fontHref, getTheme, DEFAULT_THEME } from "./themes.js";
 
 const PRESETS = {
   Roka: { dress: "Pastels", colors: ["#F7C6D9", "#C9E4DE"] },
@@ -195,7 +196,12 @@ What guests should be able to do:
 8. Switch between English and Hindi.
 If the link has ?to=Name, greet that guest by name on the doors.
 
-Look: peacock teal background, marigold and sindoor red accents, ivory text, a marigold toran along the top. Rozha One for names and headings, Mukta for text. Respect reduced motion.`;
+Look: ${lookLine()} A marigold toran along the top, Mukta for body text. Respect reduced motion.`;
+}
+
+function lookLine() {
+  const t = getTheme(state.theme || DEFAULT_THEME); const v = themeVars(t);
+  return `"${t.name}": page colours ${v["--night"]} to ${v["--peacock"]}, accent ${v["--marigold"]}, metal ${v["--gold-1"]} and ${v["--gold-2"]}, door wood ${v["--door-1"]}, seal ${v["--seal-2"]}, names in ${t.s[2]}.`;
 }
 
 async function copy(text, msg) {
@@ -210,5 +216,29 @@ function toast(msg) {
   clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 3200);
 }
 
+let fPal = "", fSty = "";
+function drawGallery() {
+  const list = THEMES.filter((t) => (!fPal || t.palette === fPal) && (!fSty || t.style === fSty));
+  $("designCount").textContent = `${list.length} of ${THEMES.length} designs`;
+  const ini = esc((state.groom || "K")[0] + " " + (state.bride || "M")[0]);
+  $("gallery").innerHTML = list.map((t) => {
+    const v = Object.entries(themeVars(t)).map(([k, x]) => `${k}:${String(x).replace(/"/g, "'")}`).join(";");
+    return `<button type="button" class="mini" data-theme="${t.id}" aria-pressed="${t.id === (state.theme || DEFAULT_THEME)}" style="${esc(v)}" title="${esc(t.name)}">
+      <span class="m-card"><span class="m-door"><i></i><b></b></span><span class="m-door"><i></i><b></b></span><span class="m-seal">${ini}</span></span>
+      <span class="m-label"><b>${esc(t.paletteName)}</b>${esc(t.styleName)}</span></button>`;
+  }).join("");
+  const chip = (id, label, on, sw) => `<button type="button" class="chip" data-f="${id}" aria-pressed="${on}">${sw ? sw.map((c) => `<i style="background:${c}"></i>`).join("") : ""}${esc(label)}</button>`;
+  $("paletteChips").innerHTML = chip("p:", "All colours", !fPal) + PALETTES.map((p) => chip("p:" + p.id, p.name, fPal === p.id, p.swatch.slice(0, 2))).join("");
+  $("styleChips").innerHTML = chip("s:", "All styles", !fSty) + STYLES.map((x) => chip("s:" + x.id, x.name, fSty === x.id)).join("");
+}
+document.querySelector(".designs").addEventListener("click", (e) => {
+  const c = e.target.closest("[data-f]");
+  if (c) { const [k, v] = c.dataset.f.split(":"); if (k === "p") fPal = v; else fSty = v; drawGallery(); return; }
+  const m = e.target.closest("[data-theme]");
+  if (m) { state.theme = m.dataset.theme; drawGallery(); changed(); toast(`${getTheme(state.theme).name} selected`); }
+});
+const fl = document.createElement("link"); fl.rel = "stylesheet"; fl.href = fontHref(FONTS); document.head.appendChild(fl);
+
 fill();
+drawGallery();
 drawGuests();

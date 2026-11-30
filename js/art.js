@@ -25,17 +25,23 @@ export function toran(w = 460, n = 9) {
   return `<svg class="toran-svg" viewBox="0 0 ${w} 96" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${out}</svg>`;
 }
 
-export function jaali(size = 48, stroke = "#C9A24A", op = 0.35) {
-  const s = size, h = s / 2;
-  const star = (cx, cy, r) => {
-    const sq = (rot) => `<rect x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" transform="rotate(${rot} ${cx} ${cy})"/>`;
-    return sq(0) + sq(45);
-  };
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><g fill="none" stroke="${stroke}" stroke-opacity="${op}" stroke-width="1.2">${star(h, h, s * 0.26)}<circle cx="${h}" cy="${h}" r="${s * 0.1}"/><circle cx="0" cy="0" r="${s * 0.16}"/><circle cx="${s}" cy="0" r="${s * 0.16}"/><circle cx="0" cy="${s}" r="${s * 0.16}"/><circle cx="${s}" cy="${s}" r="${s * 0.16}"/></g></svg>`;
+export function jaali(size = 48, stroke = "#C9A24A", op = 0.35, kind = "star") {
+  const s = size, h = s / 2, r = (k) => (s * k).toFixed(1);
+  const sq = (cx, cy, rr, rot) => `<rect x="${cx - rr}" y="${cy - rr}" width="${2 * rr}" height="${2 * rr}" transform="rotate(${rot} ${cx} ${cy})"/>`;
+  const corners = (rr) => [[0, 0], [s, 0], [0, s], [s, s]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${rr}"/>`).join("");
+  const body = {
+    star: sq(h, h, s * 0.26, 0) + sq(h, h, s * 0.26, 45) + `<circle cx="${h}" cy="${h}" r="${r(0.1)}"/>` + corners(s * 0.16),
+    lattice: `<path d="M0 ${h} L${h} 0 L${s} ${h} L${h} ${s}Z M${h} ${r(0.2)} L${r(0.8)} ${h} L${h} ${r(0.8)} L${r(0.2)} ${h}Z"/>` + corners(s * 0.06),
+    chevron: `<path d="M0 ${r(0.3)} L${h} ${r(0.05)} L${s} ${r(0.3)} M0 ${r(0.65)} L${h} ${r(0.4)} L${s} ${r(0.65)} M0 ${r(1)} L${h} ${r(0.75)} L${s} ${r(1)}"/>`,
+    flower: Array.from({ length: 6 }, (_, k) => `<ellipse cx="${h}" cy="${r(0.3)}" rx="${r(0.09)}" ry="${r(0.19)}" transform="rotate(${k * 60} ${h} ${h})"/>`).join("") + `<circle cx="${h}" cy="${h}" r="${r(0.06)}"/>` + corners(s * 0.08),
+    scales: `<path d="M0 ${h} A${h} ${h} 0 0 1 ${s} ${h} M${-h} ${s} A${h} ${h} 0 0 1 ${h} ${s} M${h} ${s} A${h} ${h} 0 0 1 ${s + h} ${s} M${-h} 0 A${h} ${h} 0 0 1 ${h} 0 M${h} 0 A${h} ${h} 0 0 1 ${s + h} 0"/>`,
+    dots: `<circle cx="${h}" cy="${h}" r="${r(0.16)}"/><circle cx="${h}" cy="${h}" r="${r(0.05)}"/>` + corners(s * 0.08) + `<circle cx="${h}" cy="0" r="${r(0.04)}"/><circle cx="0" cy="${h}" r="${r(0.04)}"/><circle cx="${s}" cy="${h}" r="${r(0.04)}"/><circle cx="${h}" cy="${s}" r="${r(0.04)}"/>`,
+  }[kind];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><g fill="none" stroke="${stroke}" stroke-opacity="${op}" stroke-width="1.2">${body}</g></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-export function palace() {
+export function palace(sky = ["#0B1236", "#3B1D5A", "#B4466B", "#F59E5B"]) {
   const r = rnd(7);
   const W = 460, H = 300, base = 210;
   const blocks = [
@@ -65,8 +71,8 @@ export function palace() {
   const city = `<g fill="#120B2E">${body}${domes}</g><g>${windows}</g>`;
   return `<svg class="palace" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs>
-      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B1236"/><stop offset=".5" stop-color="#3B1D5A"/><stop offset=".8" stop-color="#B4466B"/><stop offset="1" stop-color="#F59E5B"/></linearGradient>
-      <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A1E4F"/><stop offset="1" stop-color="#0A0F2A"/></linearGradient>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".5" stop-color="${sky[1]}"/><stop offset=".8" stop-color="${sky[2]}"/><stop offset="1" stop-color="${sky[3]}"/></linearGradient>
+      <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[1]}"/><stop offset="1" stop-color="${sky[0]}"/></linearGradient>
       <radialGradient id="glow"><stop offset="0" stop-color="#FFD27A" stop-opacity=".9"/><stop offset="1" stop-color="#FFB347" stop-opacity="0"/></radialGradient>
       <radialGradient id="moonGlow"><stop offset=".55" stop-color="#FFF6DA"/><stop offset=".6" stop-color="#FFF6DA" stop-opacity=".25"/><stop offset="1" stop-color="#FFF6DA" stop-opacity="0"/></radialGradient>
       <filter id="ripple"><feTurbulence type="fractalNoise" baseFrequency=".012 .18" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter>
@@ -86,14 +92,14 @@ export function arch() {
   return `<svg class="arch" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true">
     <path d="M10 398 V 150 C 10 120 30 110 42 96 C 40 76 58 62 76 62 C 82 40 104 28 124 30 C 132 14 142 6 150 2 C 158 6 168 14 176 30 C 196 28 218 40 224 62 C 242 62 260 76 258 96 C 270 110 290 120 290 150 V 398" fill="none" stroke="url(#archGold)" stroke-width="2.4"/>
     <path d="M22 398 V 154 C 22 130 38 122 50 108 C 50 90 64 78 82 76 C 90 56 108 44 126 46 C 134 32 142 22 150 18 C 158 22 166 32 174 46 C 192 44 210 56 218 76 C 236 78 250 90 250 108 C 262 122 278 130 278 154 V 398" fill="none" stroke="url(#archGold)" stroke-width="1" opacity=".7"/>
-    <defs><linearGradient id="archGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7E7A1"/><stop offset=".5" stop-color="#B8892F"/><stop offset="1" stop-color="#F3DC85"/></linearGradient></defs>
+    <defs><linearGradient id="archGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--gold-2)"/><stop offset=".5" style="stop-color:var(--gold-1)"/><stop offset="1" style="stop-color:var(--gold-2)"/></linearGradient></defs>
   </svg>`;
 }
 
 export function divider() {
-  return `<svg class="divider" viewBox="0 0 240 30" aria-hidden="true"><g fill="none" stroke="#C9A24A" stroke-width="1.2">
-    <path d="M0 15 H 88"/><path d="M152 15 H 240"/><circle cx="92" cy="15" r="2" fill="#C9A24A"/><circle cx="148" cy="15" r="2" fill="#C9A24A"/>
-    <path d="M120 3 C 112 10 112 20 120 27 C 128 20 128 10 120 3Z" fill="#C9A24A" fill-opacity=".25"/>
+  return `<svg class="divider" viewBox="0 0 240 30" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2">
+    <path d="M0 15 H 88"/><path d="M152 15 H 240"/><circle cx="92" cy="15" r="2" fill="currentColor"/><circle cx="148" cy="15" r="2" fill="currentColor"/>
+    <path d="M120 3 C 112 10 112 20 120 27 C 128 20 128 10 120 3Z" fill="currentColor" fill-opacity=".25"/>
     <path d="M120 27 C 108 26 100 18 100 12 C 108 12 116 18 120 27Z"/><path d="M120 27 C 132 26 140 18 140 12 C 132 12 124 18 120 27Z"/>
     <path d="M60 15 q 6 -7 12 0 q -6 7 -12 0z M168 15 q 6 -7 12 0 q -6 7 -12 0z"/></g></svg>`;
 }

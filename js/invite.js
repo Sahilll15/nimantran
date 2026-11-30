@@ -1,5 +1,6 @@
 import { loadConfig } from "./config.js";
-import { toran, jaali, palace, arch, divider, icon, mandala } from "./art.js";
+import { toran, palace, arch, divider, icon, mandala } from "./art.js";
+import { getTheme, applyTheme, sky, DEFAULT_THEME } from "./themes.js";
 
 const T = {
   en: {
@@ -79,6 +80,7 @@ let cfg;
 let opened = false;
 let scratched = false;
 let timer;
+let theme;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ist = (s) => new Date(`${s}:00+05:30`);
@@ -122,7 +124,7 @@ function render() {
     </div>
 
     <header class="hero">
-      <div class="scene">${palace()}</div>
+      <div class="scene">${palace(sky(theme))}</div>
       <div class="frame">
         ${arch()}
         ${cfg.blessing ? `<p class="blessing">${esc(cfg.blessing)}</p>` : ""}
@@ -443,9 +445,9 @@ function sparks() {
 }
 
 (async () => {
-  document.documentElement.style.setProperty("--jaali", jaali(56, "#C9A24A", 0.07));
-  document.documentElement.style.setProperty("--jaali-door", jaali(30, "#E9CF7A", 0.45));
   cfg = await loadConfig();
+  theme = getTheme(params.get("theme") || cfg.theme || DEFAULT_THEME);
+  await applyTheme(theme);
   document.title = `${cfg.groom} & ${cfg.bride}`;
   if (document.fonts?.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
   render();
@@ -454,6 +456,8 @@ function sparks() {
     addEventListener("message", (e) => {
       if (e.origin !== location.origin || e.data?.type !== "nimantran") return;
       cfg = e.data.cfg;
+      theme = getTheme(params.get("theme") || cfg.theme || DEFAULT_THEME);
+      applyTheme(theme).then(() => render());
       scratched = true;
       document.getElementById("app").classList.add("settled");
       render();

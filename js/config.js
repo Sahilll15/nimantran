@@ -1,4 +1,5 @@
 export const DEMO = {
+  theme: "udaipur-haveli",
   blessing: "॥ श्री गणेशाय नमः ॥",
   groom: "Kabir",
   bride: "Meera",
