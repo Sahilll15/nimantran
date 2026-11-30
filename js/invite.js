@@ -238,6 +238,16 @@ async function setDesign(id) {
   await applyDesign(design, mod);
 }
 
+const str = (v) => (typeof v === "string" ? v : v == null ? "" : String(v));
+// Link data is untrusted: every field reaching a format is a plain string.
+function cleanConfig(c) {
+  const out = { ...c };
+  for (const k of ["groom", "bride", "groomFamily", "brideFamily", "city", "venue", "note", "blessing", "rsvpPhone", "rsvpBy", "wedding", "theme"]) out[k] = str(c[k]).slice(0, 200);
+  out.events = (Array.isArray(c.events) ? c.events : []).slice(0, 12).map((e) => ({ name: str(e?.name).slice(0, 40), when: str(e?.when).slice(0, 20), venue: str(e?.venue).slice(0, 160), dress: str(e?.dress).slice(0, 60), colors: (Array.isArray(e?.colors) ? e.colors : []).map(str).slice(0, 2) }));
+  out.story = (Array.isArray(c.story) ? c.story : []).slice(0, 6).map((p) => ({ img: str(p?.img), caption: str(p?.caption).slice(0, 80), pos: str(p?.pos) }));
+  return out;
+}
+
 function fdata(t) {
   const w = cfg.wedding, sur = (s) => (String(s || "").trim().split(/\s+/).pop() || "").replace(/[^\p{L}'-]/gu, "") || "our";
   const story = (cfg.story || []).filter((s) => safeImg(s.img));
@@ -477,7 +487,7 @@ function sparks() {
 }
 
 (async () => {
-  cfg = await loadConfig();
+  cfg = cleanConfig(await loadConfig());
   await setDesign(params.get("theme") || cfg.theme || DEFAULT_DESIGN);
   document.title = `${cfg.groom} & ${cfg.bride}`;
   if (document.fonts?.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
@@ -486,7 +496,7 @@ function sparks() {
   if (params.has("preview")) {
     addEventListener("message", (e) => {
       if (e.origin !== location.origin || e.data?.type !== "nimantran") return;
-      cfg = e.data.cfg;
+      cfg = cleanConfig(e.data.cfg);
       setDesign(params.get("theme") || cfg.theme || DEFAULT_DESIGN).then(() => render());
       scratched = true;
       document.getElementById("app").classList.add("settled");
