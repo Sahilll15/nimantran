@@ -1,4 +1,5 @@
 import { loadConfig } from "./config.js";
+import { toran, jaali, palace, arch, divider, icon, mandala } from "./art.js";
 
 const T = {
   en: {
@@ -7,6 +8,9 @@ const T = {
     together: "Together with their families",
     and: "and",
     date: "Save the date",
+    dateSub: "A gold card is hiding the day",
+    eventsSub: "Every function has its own colours",
+    storySub: "How it started",
     hint: "Scratch the card with your finger",
     revealed: "See you there",
     units: ["days", "hours", "mins", "secs"],
@@ -38,6 +42,9 @@ const T = {
     together: "अपने परिवारों के आशीर्वाद के साथ",
     and: "संग",
     date: "तारीख़ याद रखिए",
+    dateSub: "सुनहरे कार्ड के नीचे छिपा है दिन",
+    eventsSub: "हर दिन, नया रंग",
+    storySub: "कहानी यहाँ से शुरू हुई",
     hint: "उंगली से कार्ड खुरचिए",
     revealed: "मिलते हैं वहीं",
     units: ["दिन", "घंटे", "मिनट", "सेकंड"],
@@ -96,48 +103,61 @@ function render() {
   app.innerHTML = `
     <div class="gate ${opened ? "open" : ""}" id="gate">
       <div class="gate-inner">
-        <div class="toran" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<span style="--d:${Math.round(Math.sin((i / 13) * Math.PI) * 26)}"></span>`).join("")}</div>
-        <div class="door left"><span class="knocker"></span></div>
-        <div class="door right"><span class="knocker"></span></div>
+        ${toran()}
+        <div class="door left"><span class="panel top"></span><span class="panel bottom"></span><span class="knocker"></span></div>
+        <div class="door right"><span class="panel top"></span><span class="panel bottom"></span><span class="knocker"></span></div>
         <div class="gate-copy">
-          <div class="shubh">शुभ विवाह</div>
+          <div class="seal"><span>${esc(cfg.groom[0] || "")} ✦ ${esc(cfg.bride[0] || "")}<small>शुभ विवाह</small></span></div>
           <div class="guest">${esc(t.guest(guestName))}</div>
-          <button class="tap" id="openBtn">${t.tap}</button>
         </div>
+        <button class="tap" id="openBtn">${t.tap}</button>
       </div>
     </div>
-    <div class="toran" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<span style="--d:${Math.round(Math.sin((i / 13) * Math.PI) * 26)}"></span>`).join("")}</div>
+    <canvas class="sparks" id="sparks" aria-hidden="true"></canvas>
+    <div class="page-toran">${toran()}</div>
+    <main>
     <div class="bar">
       <button id="langBtn" aria-label="Switch language">${t.lang}</button>
       <button id="shareBtn">${t.share}</button>
     </div>
 
-    <section class="hero">
-      <p class="families">${esc(t.together)}</p>
-      <h1 class="names">${words(cfg.groom)}<span class="and">${t.and}</span>${words(cfg.bride)}</h1>
-      <p class="families">${esc(cfg.groomFamily)}<br>${esc(cfg.brideFamily)}</p>
-    </section>
+    <header class="hero">
+      <div class="scene">${palace()}</div>
+      <div class="frame">
+        ${arch()}
+        ${cfg.blessing ? `<p class="blessing">${esc(cfg.blessing)}</p>` : ""}
+        <p class="together">${esc(t.together)}</p>
+        <h1 class="names foil">${words(cfg.groom)}<span class="and">${t.and}</span>${words(cfg.bride)}</h1>
+        <p class="families">${esc(cfg.groomFamily)}<br>${esc(cfg.brideFamily)}</p>
+      </div>
+    </header>
 
     <section>
-      <h2>${t.date}</h2>
-      <div class="scratch">
-        <div class="face">
-          <div class="day">${fmt(w, { weekday: "long" })}</div>
-          <div class="big">${fmt(w, { day: "numeric" })}</div>
-          <div class="month">${fmt(w, { month: "long", year: "numeric" })}</div>
-          <div class="time">${fmt(w, { hour: "numeric", minute: "2-digit" })} · ${esc(cfg.city)}</div>
+      <div class="paper">
+        <h2>${t.date}</h2>
+        <p class="sub">${esc(t.dateSub)}</p>
+        <div class="scratch">
+          <div class="face">
+            <div class="day">${fmt(w, { weekday: "long" })}</div>
+            <div class="big">${fmt(w, { day: "numeric" })}</div>
+            <div class="month">${fmt(w, { month: "long", year: "numeric" })}</div>
+            <div class="time">${fmt(w, { hour: "numeric", minute: "2-digit" })}, ${esc(cfg.city)}</div>
+          </div>
+          <canvas id="foil" class="${scratched ? "done" : ""}" aria-label="${t.hint}"></canvas>
         </div>
-        <canvas id="foil" class="${scratched ? "done" : ""}" aria-label="${t.hint}"></canvas>
+        <p class="hint" id="hint">${scratched ? t.revealed : t.hint}</p>
+        <div class="countdown" id="cd">${t.units.map((u) => `<div><b>0</b><small>${u}</small></div>`).join("")}</div>
+        <button class="btn ghost small" id="calAll">${t.calAll}</button>
       </div>
-      <p class="hint" id="hint">${scratched ? t.revealed : t.hint}</p>
-      <div class="countdown" id="cd">${t.units.map((u) => `<div><b>0</b><small>${u}</small></div>`).join("")}</div>
-      <button class="btn ghost small" id="calAll">${t.calAll}</button>
     </section>
 
     ${evs.length ? `<section>
-      <h2>${t.events}</h2>
-      <ol class="timeline">
-        ${evs.map((e, i) => `<li>
+      ${divider()}
+      <h2 class="foil">${t.events}</h2>
+      <p class="sub">${esc(t.eventsSub)}</p>
+      <div class="events">
+        ${evs.map((e, i) => `<article class="ev" style="--c1:${hex(e.colors?.[0])};--c2:${hex(e.colors?.[1])}">
+          <div class="medal">${icon(e.name)}</div>
           <div class="when">${fmt(e.when, { weekday: "short", day: "numeric", month: "short" })}, ${fmt(e.when, { hour: "numeric", minute: "2-digit" })}</div>
           <h3>${esc(e.name)}</h3>
           <div class="where">${esc(e.venue)}</div>
@@ -146,12 +166,14 @@ function render() {
             <button class="btn small" data-cal="${i}">${t.cal}</button>
             <a class="btn ghost small" href="${mapsDir(e.venue)}" target="_blank" rel="noopener">${t.dir}</a>
           </div>
-        </li>`).join("")}
-      </ol>
+        </article>`).join("")}
+      </div>
     </section>` : ""}
 
     ${story.length ? `<section>
-      <h2>${t.story}</h2>
+      ${divider()}
+      <h2 class="foil">${t.story}</h2>
+      <p class="sub">${esc(t.storySub)}</p>
       <div class="stack" id="stack">
         ${story.map((s, i) => `<figure class="polaroid" data-i="${i}">
           <div class="ph" style="${s.img ? `background-image:url('${esc(s.img)}')` : ""}">${s.img ? "" : esc(cfg.groom[0] + cfg.bride[0])}</div>
@@ -162,15 +184,17 @@ function render() {
     </section>` : ""}
 
     <section>
-      <h2>${t.venue}</h2>
-      <p class="muted">${esc(cfg.venue)}</p>
-      <iframe class="map" loading="lazy" title="Map" src="https://maps.google.com/maps?q=${encodeURIComponent(cfg.venue)}&z=14&output=embed"></iframe>
+      ${divider()}
+      <h2 class="foil">${t.venue}</h2>
+      <p class="sub">${esc(cfg.venue)}</p>
+      <div class="map-frame"><iframe class="map" loading="lazy" title="Map" src="https://maps.google.com/maps?q=${encodeURIComponent(cfg.venue)}&z=14&output=embed"></iframe></div>
       <a class="btn" href="${mapsDir(cfg.venue)}" target="_blank" rel="noopener">${t.maps}</a>
     </section>
 
     <section>
+      <div class="paper">
       <h2>${t.rsvp}</h2>
-      ${cfg.rsvpBy ? `<p class="muted">${t.replyBy(fmt(cfg.rsvpBy + "T12:00", { day: "numeric", month: "long" }))}</p>` : ""}
+      ${cfg.rsvpBy ? `<p class="sub">${t.replyBy(fmt(cfg.rsvpBy + "T12:00", { day: "numeric", month: "long" }))}</p>` : ""}
       <form class="rsvp" id="rsvp">
         <label class="f">${t.name}<input type="text" name="name" required maxlength="60" value="${esc(guestName)}" autocomplete="name"></label>
         <div class="choice" role="radiogroup">
@@ -183,12 +207,15 @@ function render() {
         <label class="f">${t.note}<textarea name="note" rows="2" maxlength="300"></textarea></label>
         <button class="btn wa" type="submit">${t.send}</button>
       </form>
+      </div>
     </section>
 
     <footer>
-      <p>${esc(cfg.note || "")}</p>
+      ${divider()}
+      <p class="note">${esc(cfg.note || "")}</p>
       <p><a href="/make">${t.make}</a></p>
     </footer>
+    </main>
   `;
   if (opened) app.classList.add("opened");
   wire();
@@ -203,6 +230,7 @@ function wire() {
   document.querySelectorAll("[data-cal]").forEach((b) => (b.onclick = () => downloadIcs([cfg.events[+b.dataset.cal]])));
   setupScratch();
   setupStack();
+  sparks();
   setupRsvp(t);
   tick();
   clearInterval(timer);
@@ -246,12 +274,14 @@ function setupScratch() {
     g.fillStyle = `rgba(${Math.random() < 0.5 ? "255,255,255" : "90,60,10"},${Math.random() * 0.18})`;
     g.fillRect(Math.random() * c.width, Math.random() * c.height, 2 * dpr, 2 * dpr);
   }
-  g.fillStyle = "rgba(60,40,5,0.55)";
+  mandala(g, c.width / 2, c.height * 0.46, c.width * 0.44, "rgba(110,78,18,0.45)");
+  mandala(g, c.width / 2 + 1, c.height * 0.46 + 1, c.width * 0.44, "rgba(255,248,210,0.35)");
+  g.fillStyle = "rgba(70,45,5,0.8)";
   g.textAlign = "center";
-  g.font = `${30 * dpr}px "Rozha One", serif`;
-  g.fillText("शुभ मुहूर्त", c.width / 2, c.height / 2 - 6 * dpr);
+  g.font = `${34 * dpr}px "Rozha One", serif`;
+  g.fillText("शुभ मुहूर्त", c.width / 2, c.height * 0.46 + 12 * dpr);
   g.font = `${15 * dpr}px Mukta, sans-serif`;
-  g.fillText(T[lang].hint, c.width / 2, c.height / 2 + 24 * dpr);
+  g.fillText("✦  ✦  ✦", c.width / 2, c.height * 0.9);
 
   g.globalCompositeOperation = "destination-out";
   g.lineCap = g.lineJoin = "round";
@@ -260,7 +290,11 @@ function setupScratch() {
   let moves = 0;
   const pt = (e) => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) * dpr, (e.clientY - b.top) * dpr]; };
   c.onpointerdown = (e) => { c.setPointerCapture(e.pointerId); last = pt(e); scratch(last, last); };
-  c.onpointermove = (e) => { if (!last) return; const p = pt(e); scratch(last, p); last = p; };
+  c.onpointermove = (e) => {
+    if (!last) { if (!(e.buttons & 1) && e.pointerType === "mouse") return; if (e.pointerType === "mouse" || e.pressure > 0) last = pt(e); else return; }
+    const p = pt(e); scratch(last, p); last = p;
+  };
+  c.onpointerleave = () => { last = null; };
   c.onpointerup = c.onpointercancel = () => { last = null; };
   function scratch(a, b) {
     g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
@@ -387,7 +421,30 @@ async function share() {
   window.open(`https://wa.me/?text=${encodeURIComponent(`${data.title}\n${data.url}`)}`, "_blank", "noopener");
 }
 
+function sparks() {
+  const c = document.getElementById("sparks");
+  if (!c || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const g = c.getContext("2d");
+  const fit = () => { c.width = c.offsetWidth; c.height = c.offsetHeight; };
+  fit();
+  const ps = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.6 + 0.4, v: Math.random() * 0.00025 + 0.00008, p: Math.random() * 6 }));
+  cancelAnimationFrame(sparks.raf);
+  (function frame(t) {
+    if (c.width !== c.offsetWidth) fit();
+    g.clearRect(0, 0, c.width, c.height);
+    for (const s of ps) {
+      s.y -= s.v; if (s.y < 0) s.y = 1;
+      const a = 0.35 + 0.35 * Math.sin(t / 700 + s.p);
+      g.fillStyle = `rgba(243,220,133,${a})`;
+      g.beginPath(); g.arc(s.x * c.width + Math.sin(t / 1500 + s.p) * 8, s.y * c.height, s.r, 0, 7); g.fill();
+    }
+    sparks.raf = requestAnimationFrame(frame);
+  })(0);
+}
+
 (async () => {
+  document.documentElement.style.setProperty("--jaali", jaali(56, "#C9A24A", 0.07));
+  document.documentElement.style.setProperty("--jaali-door", jaali(30, "#E9CF7A", 0.45));
   cfg = await loadConfig();
   document.title = `${cfg.groom} & ${cfg.bride}`;
   if (document.fonts?.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);

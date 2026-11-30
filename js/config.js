@@ -1,4 +1,5 @@
 export const DEMO = {
+  blessing: "॥ श्री गणेशाय नमः ॥",
   groom: "Kabir",
   bride: "Meera",
   groomFamily: "Son of Smt. Nandini & Shri Arvind Malhotra",
