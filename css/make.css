@@ -89,3 +89,25 @@ input:not([type=file]):not([type=color]), textarea, select {
 }
 .m-label { display: block; margin-top: 5px; font-size: 12px; line-height: 1.25; color: #3A4542; }
 .m-label b { display: block; font-weight: 700; color: var(--ink); }
+
+/* photos */
+.story { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.ph-item { gap: 6px !important; }
+.ph-frame { position: relative; cursor: crosshair; border-radius: 8px; overflow: hidden; }
+.ph-frame img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0 !important; }
+.ph-dot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,0.45); pointer-events: none; }
+.ph-status { font-size: 12px; color: #2F7A4A; } .ph-status.up { color: #8A6B3A; } .ph-status.local { color: var(--sindoor); }
+.ph-tools .x[disabled] { opacity: 0.35; cursor: default; }
+
+/* format gallery */
+.gallery { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.card { border: 0; padding: 0; background: none; cursor: pointer; text-align: left; }
+.card img, .card .noimg { display: block; width: 100%; aspect-ratio: 390 / 664; object-fit: cover; border-radius: 10px; background: #e8dcc2; box-shadow: 0 0 0 1px rgba(0,0,0,0.1), 0 6px 14px rgba(15, 61, 62, 0.16); transition: transform 0.15s; }
+.card .noimg { display: grid; place-items: center; font-size: 12px; text-align: center; padding: 8px; }
+.card:hover img { transform: translateY(-2px); }
+.card[aria-pressed="true"] img { box-shadow: 0 0 0 3px #F4A300, 0 6px 14px rgba(15, 61, 62, 0.25); }
+.colour-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.cr-label { font-size: 14px; font-weight: 500; margin-right: 4px; }
+.sw { width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer; box-shadow: 0 0 0 1px rgba(0,0,0,0.2); }
+.sw[aria-pressed="true"] { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--peacock); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

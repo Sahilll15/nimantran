@@ -1,0 +1,47 @@
+// Every invite format. mode picks the colourway set (light or dark pages). ready=false formats are hidden from the picker.
+export const FORMATS = [
+  { id: "doors", name: "Haveli doors", mode: "dark", ready: true },
+  { id: "envelope", name: "Wax-seal envelope", mode: "light", ready: true },
+  { id: "poster", name: "Premiere poster", mode: "dark", ready: true },
+  { id: "boarding", name: "Boarding pass", mode: "light", ready: true },
+  { id: "newspaper", name: "Front page", mode: "light", ready: true },
+  { id: "call", name: "Incoming call", mode: "dark", ready: true },
+  { id: "vinyl", name: "Vinyl record", mode: "dark", ready: true },
+  // batch A: desi pop
+  { id: "cricket", name: "Stadium scoreboard", mode: "dark", ready: true },
+  { id: "train", name: "Station departure board", mode: "dark", ready: true },
+  { id: "truck", name: "Truck art", mode: "light", ready: true },
+  { id: "chai", name: "Chai stall board", mode: "dark", ready: true },
+  { id: "kite", name: "Sankranti kites", mode: "light", ready: true },
+  { id: "matchbox", name: "Matchbox", mode: "light", ready: true },
+  { id: "parrot", name: "Fortune parrot", mode: "light", ready: true },
+  { id: "radio", name: "Transistor radio", mode: "dark", ready: true },
+  // batch B: paper and craft
+  { id: "giftbox", name: "Gift box", mode: "light", ready: true },
+  { id: "polaroid", name: "Instant photo", mode: "light", ready: true },
+  { id: "postcard", name: "Vintage postcard", mode: "light", ready: true },
+  { id: "scrapbook", name: "Scrapbook", mode: "light", ready: true },
+  { id: "origami", name: "Origami fold", mode: "light", ready: true },
+  { id: "popup", name: "Pop-up book", mode: "light", ready: true },
+  { id: "stamp", name: "Royal farmaan", mode: "light", ready: true },
+  { id: "embroidery", name: "Phulkari embroidery", mode: "light", ready: true },
+  // batch C: luxury and light
+  { id: "curtain", name: "Velvet curtain", mode: "dark", ready: true },
+  { id: "jewelbox", name: "Jewel box", mode: "dark", ready: true },
+  { id: "foilcard", name: "Letterpress foil card", mode: "light", ready: true },
+  { id: "chandelier", name: "Chandelier", mode: "dark", ready: true },
+  { id: "lantern", name: "Sky lanterns", mode: "dark", ready: true },
+  { id: "diya", name: "Aarti thali", mode: "dark", ready: true },
+  { id: "mirror", name: "Sheesh mahal", mode: "dark", ready: true },
+  { id: "fireworks", name: "Fireworks", mode: "dark", ready: true },
+  // batch D: digital and modern
+  { id: "minimal", name: "Minimal editorial", mode: "light", ready: true },
+  { id: "chat", name: "Chat thread", mode: "light", ready: true },
+  { id: "weather", name: "Wedding forecast", mode: "light", ready: true },
+  { id: "route", name: "Route to the mandap", mode: "light", ready: true },
+  { id: "terminal", name: "Terminal", mode: "dark", ready: true },
+  { id: "arcade", name: "8-bit arcade", mode: "dark", ready: true },
+  { id: "magazine", name: "Magazine cover", mode: "light", ready: true },
+  { id: "vhs", name: "VHS tape", mode: "dark", ready: true },
+];
+export const READY = FORMATS.filter((f) => f.ready);

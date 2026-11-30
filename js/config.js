@@ -1,5 +1,5 @@
 export const DEMO = {
-  theme: "udaipur-haveli",
+  theme: "doors.jaali.udaipur",
   blessing: "॥ श्री गणेशाय नमः ॥",
   groom: "Kabir",
   bride: "Meera",
@@ -19,9 +19,10 @@ export const DEMO = {
     { name: "Reception", when: "2027-02-15T20:00", venue: "City Palace, Udaipur", dress: "Indo-western, any colour", colors: ["#B3122E", "#0F3D3E"] },
   ],
   story: [
-    { img: "img/story-1.jpg", caption: "First chai, 2021" },
-    { img: "img/story-2.jpg", caption: "He asked. She laughed. Then said yes." },
-    { img: "img/story-3.jpg", caption: "Two families, one very long dinner" },
+    { img: "img/story-1.jpg", caption: "First chai, 2021", pos: "72% 45%" },
+    { img: "img/story-2.jpg", caption: "He asked. She laughed. Then said yes.", pos: "45% 35%" },
+    { img: "img/story-3.jpg", caption: "Two families, one very long dinner", pos: "52% 30%" },
+    { img: "img/story-4.jpg", caption: "Pink city, pinker cheeks", pos: "66% 55%" },
   ],
 };
 

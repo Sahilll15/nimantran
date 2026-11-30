@@ -252,9 +252,9 @@ h2 { font-family: var(--display); font-weight: 400; font-size: 32px; line-height
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* story */
-.stack { position: relative; height: 400px; margin: 4px auto 0; max-width: 300px; }
+.stack { position: relative; height: 350px; margin: 4px auto 0; max-width: 330px; }
 .polaroid {
-  position: absolute; inset: 0; margin: auto; width: 262px; height: 340px;
+  position: absolute; inset: 0; margin: auto; width: 300px; height: 300px;
   background: #FFFCF4; color: #2A1A10; padding: 12px 12px 0; border-radius: 3px;
   box-shadow: 0 16px 34px rgba(0,0,0,0.5);
   transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -264,7 +264,7 @@ h2 { font-family: var(--display); font-weight: 400; font-size: 32px; line-height
   content: ""; position: absolute; top: -12px; left: 50%; width: 86px; height: 26px; transform: translateX(-50%) rotate(-3deg);
   background: rgba(243, 220, 133, 0.75); box-shadow: 0 1px 2px rgba(0,0,0,0.2);
 }
-.polaroid .ph { width: 100%; height: 258px; background: var(--peacock-soft) center / cover no-repeat; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 60px; color: var(--gold-2); }
+.polaroid .ph { width: 100%; height: 218px; background: var(--peacock-soft) center / cover no-repeat; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 60px; color: var(--gold-2); }
 .polaroid p { margin: 10px 4px; font-family: var(--hand); font-size: 18px; line-height: 1.25; text-align: center; }
 .stack + .hint { color: var(--ivory-dim); }
 
@@ -296,3 +296,25 @@ footer a { color: var(--gold-2); }
 }
 
 .divider { color: var(--gold-1); }
+
+/* format covers and heroes */
+.cover { position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; background: var(--c-page); transition: opacity 0.6s, visibility 0s linear 0.6s; }
+.cover.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+.cover-inner { position: relative; width: 100%; max-width: 460px; height: 100%; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.cover .tap { white-space: nowrap; color: var(--c-ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-ink) 70%, transparent), 0 0 0 5px var(--gold-1), 0 0 30px color-mix(in srgb, var(--gold-2) 50%, transparent); animation: none; }
+:root[data-mode="dark"] .cover .tap { color: #2a1a0a; }
+.cover.open .tap { opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+.hero2 { position: relative; min-height: 86svh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 64px 18px 28px; overflow: hidden; text-align: center; }
+.art-center { display: block; }
+
+/* light pages */
+:root[data-mode="light"] body { background: var(--c-page); }
+:root[data-mode="light"] .app { background: var(--jaali) 0 0 / 56px 56px, linear-gradient(var(--c-page), var(--c-surface) 55%, var(--c-page)); color: var(--c-ink); }
+:root[data-mode="light"] .foil { background: none; color: var(--c-ink); -webkit-text-fill-color: var(--c-ink); filter: none; }
+:root[data-mode="light"] .bar button { background: color-mix(in srgb, var(--c-page) 80%, transparent); color: var(--c-ink); border-color: color-mix(in srgb, var(--c-ink) 30%, transparent); }
+:root[data-mode="light"] .ev { background: radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--c1) 35%, transparent), transparent 55%), #fffdfa; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-ink) 12%, transparent), 0 10px 24px color-mix(in srgb, var(--c-ink) 10%, transparent); color: var(--c-ink); }
+:root[data-mode="light"] .ev .when { color: var(--c-accent); }
+:root[data-mode="light"] .ev .where, :root[data-mode="light"] .sub, :root[data-mode="light"] .muted, :root[data-mode="light"] .stack + .hint { color: color-mix(in srgb, var(--c-ink) 70%, var(--c-page)); }
+:root[data-mode="light"] .btn.ghost { color: var(--c-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-ink) 40%, transparent); }
+:root[data-mode="light"] footer .note { color: var(--c-ink); }
+:root[data-mode="light"] footer a { color: var(--c-accent); }

@@ -1,6 +1,7 @@
 import { loadConfig } from "./config.js";
 import { toran, palace, arch, divider, icon, mandala } from "./art.js";
-import { getTheme, applyTheme, sky, DEFAULT_THEME } from "./themes.js";
+import { getTheme, sky } from "./themes.js";
+import { parseDesign, applyDesign, loadFormat, palette, artFor, DEFAULT_DESIGN } from "./design.js";
 
 const T = {
   en: {
@@ -80,7 +81,7 @@ let cfg;
 let opened = false;
 let scratched = false;
 let timer;
-let theme;
+let theme, design, mod;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ist = (s) => new Date(`${s}:00+05:30`);
@@ -88,6 +89,7 @@ const locale = () => (lang === "hi" ? "hi-IN" : "en-IN");
 const fmt = (s, o) => ist(s).toLocaleString(locale(), { timeZone: "Asia/Kolkata", ...o });
 const hex = (c) => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : "#cccccc");
 const safeImg = (u) => (/^(https:\/\/|data:image\/|img\/)/.test(u || "") ? u : "");
+const safePos = (p) => (/^\d{1,3}% \d{1,3}%$/.test(p || "") ? p : "50% 35%");
 const mapsDir = (q) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`;
 
 function words(name) {
@@ -102,7 +104,8 @@ function render() {
   const evs = cfg.events || [];
   const story = (cfg.story || []).map((s) => ({ ...s, img: safeImg(s.img) })).filter((s) => s.img || s.caption);
 
-  app.innerHTML = `
+  const d = mod ? fdata(t) : null;
+  const coverHtml = mod ? `<div class="cover fmt-${mod.id} ${opened ? "open gone" : ""}" id="gate"><div class="cover-inner">${mod.cover(d)}${/id="openBtn"/.test(mod.cover(d)) ? "" : `<button class="tap" id="openBtn">${esc(mod.openLabel || t.tap)}</button>`}</div></div>` : `
     <div class="gate ${opened ? "open" : ""}" id="gate">
       <div class="gate-inner">
         ${toran()}
@@ -115,14 +118,8 @@ function render() {
         <button class="tap" id="openBtn">${t.tap}</button>
       </div>
     </div>
-    <canvas class="sparks" id="sparks" aria-hidden="true"></canvas>
-    <div class="page-toran">${toran()}</div>
-    <main>
-    <div class="bar">
-      <button id="langBtn" aria-label="Switch language">${t.lang}</button>
-      <button id="shareBtn">${t.share}</button>
-    </div>
-
+`;
+  const heroHtml = mod ? `<header class="hero2 fmt-${mod.id}">${mod.hero(d)}</header>` : `
     <header class="hero">
       <div class="scene">${palace(sky(theme))}</div>
       <div class="frame">
@@ -132,7 +129,18 @@ function render() {
         <h1 class="names foil">${words(cfg.groom)}<span class="and">${t.and}</span>${words(cfg.bride)}</h1>
         <p class="families">${esc(cfg.groomFamily)}<br>${esc(cfg.brideFamily)}</p>
       </div>
-    </header>
+    </header>`;
+  app.innerHTML = `
+${coverHtml}
+    <canvas class="sparks" id="sparks" aria-hidden="true"></canvas>
+    ${mod ? "" : `<div class="page-toran">${toran()}</div>`}
+    <main>
+    <div class="bar">
+      <button id="langBtn" aria-label="Switch language">${t.lang}</button>
+      <button id="shareBtn">${t.share}</button>
+    </div>
+
+${heroHtml}
 
     <section>
       <div class="paper">
@@ -178,7 +186,7 @@ function render() {
       <p class="sub">${esc(t.storySub)}</p>
       <div class="stack" id="stack">
         ${story.map((s, i) => `<figure class="polaroid" data-i="${i}">
-          <div class="ph" style="${s.img ? `background-image:url('${esc(s.img)}')` : ""}">${s.img ? "" : esc(cfg.groom[0] + cfg.bride[0])}</div>
+          <div class="ph" style="${s.img ? `background-image:url('${esc(s.img)}');background-position:${esc(safePos(s.pos))}` : ""}">${s.img ? "" : esc(cfg.groom[0] + cfg.bride[0])}</div>
           <p>${esc(s.caption)}</p>
         </figure>`).join("")}
       </div>
@@ -223,9 +231,31 @@ function render() {
   wire();
 }
 
+async function setDesign(id) {
+  design = parseDesign(id);
+  mod = await loadFormat(design.format);
+  theme = getTheme(`${design.colour}-haveli`);
+  await applyDesign(design, mod);
+}
+
+function fdata(t) {
+  const w = cfg.wedding, sur = (s) => (String(s || "").trim().split(/\s+/).pop() || "").replace(/[^\p{L}'-]/gu, "") || "our";
+  const story = (cfg.story || []).filter((s) => safeImg(s.img));
+  return {
+    e: esc, t, groom: cfg.groom, bride: cfg.bride, gi: (cfg.groom || "?")[0], bi: (cfg.bride || "?")[0], guest: guestName, you: guestName || "you",
+    weekday: fmt(w, { weekday: "long" }), day: fmt(w, { day: "numeric" }), month: fmt(w, { month: "long" }), monthShort: fmt(w, { month: "short" }),
+    mm: String(ist(w).getUTCMonth() + 1).padStart(2, "0"), year: fmt(w, { year: "numeric" }), time: fmt(w, { hour: "numeric", minute: "2-digit" }),
+    city: cfg.city || "", venue: cfg.venue || "", groomFamily: cfg.groomFamily || "", brideFamily: cfg.brideFamily || "",
+    surnames: [sur(cfg.groomFamily), sur(cfg.brideFamily)], photo: story[0] ? safeImg(story[0].img) : "", photoPos: safePos(story[0]?.pos),
+    events: (cfg.events || []).map((e) => ({ name: e.name, short: fmt(e.when, { day: "numeric", month: "short" }) })),
+    art: artFor(design, palette(design)),
+  };
+}
+
 function wire() {
   const t = T[lang];
   document.getElementById("openBtn").onclick = openDoors;
+  if (mod?.mount) mod.mount(document.getElementById("gate"), fdata(t));
   document.getElementById("langBtn").onclick = () => { lang = lang === "en" ? "hi" : "en"; render(); };
   document.getElementById("shareBtn").onclick = share;
   document.getElementById("calAll").onclick = () => downloadIcs(cfg.events?.length ? cfg.events : [{ name: "Wedding", when: cfg.wedding, venue: cfg.venue }]);
@@ -242,7 +272,9 @@ function wire() {
 function openDoors() {
   if (opened) return;
   opened = true;
-  document.getElementById("gate").classList.add("open");
+  const gate = document.getElementById("gate");
+  gate.classList.add("open");
+  if (mod) { mod.onOpen?.(gate, fdata(T[lang])); setTimeout(() => gate.classList.add("gone"), mod.openMs || 1800); }
   const app = document.getElementById("app");
   app.classList.add("opened");
   setTimeout(() => app.classList.add("settled"), 2600);
@@ -425,7 +457,7 @@ async function share() {
 
 function sparks() {
   const c = document.getElementById("sparks");
-  if (!c || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!c || palette(design).mode === "light" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const g = c.getContext("2d");
   const fit = () => { c.width = c.offsetWidth; c.height = c.offsetHeight; };
   fit();
@@ -446,8 +478,7 @@ function sparks() {
 
 (async () => {
   cfg = await loadConfig();
-  theme = getTheme(params.get("theme") || cfg.theme || DEFAULT_THEME);
-  await applyTheme(theme);
+  await setDesign(params.get("theme") || cfg.theme || DEFAULT_DESIGN);
   document.title = `${cfg.groom} & ${cfg.bride}`;
   if (document.fonts?.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
   render();
@@ -456,8 +487,7 @@ function sparks() {
     addEventListener("message", (e) => {
       if (e.origin !== location.origin || e.data?.type !== "nimantran") return;
       cfg = e.data.cfg;
-      theme = getTheme(params.get("theme") || cfg.theme || DEFAULT_THEME);
-      applyTheme(theme).then(() => render());
+      setDesign(params.get("theme") || cfg.theme || DEFAULT_DESIGN).then(() => render());
       scratched = true;
       document.getElementById("app").classList.add("settled");
       render();

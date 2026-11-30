@@ -22,10 +22,11 @@
     <form id="form" class="panel" autocomplete="off">
       <fieldset class="designs">
         <legend>Pick a design</legend>
-        <p class="help"><span id="designCount">108 designs</span>. Tap one and the preview changes.</p>
-        <div class="chips" id="paletteChips" aria-label="Colours"></div>
-        <div class="chips" id="styleChips" aria-label="Styles"></div>
+        <p class="help"><span id="designCount"></span>. Tap one and the preview changes.</p>
+        <div class="chips" id="paletteChips" aria-label="Invite styles"></div>
+        <div class="chips" id="styleChips" aria-label="Art styles"></div>
         <div class="gallery" id="gallery"></div>
+        <div class="colour-row" id="colourRow"></div>
       </fieldset>
 
       <fieldset>
@@ -56,7 +57,7 @@
 
       <fieldset>
         <legend>Photos</legend>
-        <p class="help">Up to 6. They're shrunk on your phone and stay on your phone until you download the invite file.</p>
+        <p class="help">Up to 6. They're shrunk on your phone, then saved so every guest link shows them. Tap a photo on the faces to set what stays in frame.</p>
         <input type="file" id="photos" accept="image/*" multiple>
         <div id="story" class="story"></div>
       </fieldset>

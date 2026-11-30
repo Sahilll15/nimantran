@@ -1,5 +1,5 @@
 import { DEMO, encodeConfig } from "./config.js";
-import { THEMES, PALETTES, STYLES, FONTS, themeVars, fontHref, getTheme, DEFAULT_THEME } from "./themes.js";
+import { READY, ART, ART_IDS, colours, parseDesign, designId, totalDesigns, DEFAULT_DESIGN, fmt } from "./design.js";
 
 const PRESETS = {
   Roka: { dress: "Pastels", colors: ["#F7C6D9", "#C9E4DE"] },
@@ -55,14 +55,32 @@ function drawEvents() {
   $("presets").innerHTML = Object.keys(PRESETS).map((k) => `<button type="button" class="btn ghost small" data-add="${k}">+ ${k}</button>`).join("");
 }
 
+const STATUS = { up: "Uploading", ok: "Saved, travels with every link", local: "Only on this device (upload failed)" };
 function drawStory() {
-  $("story").innerHTML = (state.story || []).map((s, i) => `
-    <figure>
-      <img src="${esc(s.img)}" alt="">
+  const list = state.story || [];
+  $("story").innerHTML = list.map((s, i) => `
+    <figure class="ph-item">
+      <div class="ph-frame" data-focus="${i}" title="Tap the faces to set the focus point">
+        <img src="${esc(s.img)}" alt="" style="object-position:${esc(s.pos || "50% 40%")}">
+        <i class="ph-dot" style="left:${esc((s.pos || "50% 40%").split(" ")[0])};top:${esc((s.pos || "50% 40%").split(" ")[1])}"></i>
+      </div>
       <input data-cap="${i}" value="${esc(s.caption)}" placeholder="Caption" maxlength="60">
-      <button type="button" class="x" data-rm="${i}">Remove</button>
+      <span class="ph-status ${s.state || "ok"}">${s.img.startsWith("img/") ? "Demo photo" : STATUS[s.state || "ok"]}</span>
+      <span class="row ph-tools">
+        <button type="button" class="x" data-mv="${i}:-1" ${i ? "" : "disabled"} aria-label="Move earlier">Earlier</button>
+        <button type="button" class="x" data-mv="${i}:1" ${i < list.length - 1 ? "" : "disabled"} aria-label="Move later">Later</button>
+        <button type="button" class="x" data-rm="${i}">Remove</button>
+      </span>
     </figure>`).join("");
 }
+$("story").addEventListener("click", (e) => {
+  const f = e.target.closest("[data-focus]");
+  if (!f) return;
+  const r = f.getBoundingClientRect(), item = state.story[+f.dataset.focus];
+  const x = Math.round(((e.clientX - r.left) / r.width) * 100), y = Math.round(((e.clientY - r.top) / r.height) * 100);
+  item.pos = `${Math.min(100, Math.max(0, x))}% ${Math.min(100, Math.max(0, y))}%`;
+  drawStory(); changed();
+});
 
 form.addEventListener("input", (e) => {
   const el = e.target;
@@ -89,26 +107,45 @@ form.addEventListener("click", (e) => {
   }
   if (b.dataset.del !== undefined) { state.events.splice(+b.dataset.del, 1); drawEvents(); changed(); }
   if (b.dataset.rm !== undefined) { state.story.splice(+b.dataset.rm, 1); drawStory(); changed(); }
+  if (b.dataset.mv) { const [i, dir] = b.dataset.mv.split(":").map(Number); const l = state.story; [l[i], l[i + dir]] = [l[i + dir], l[i]]; drawStory(); changed(); }
 });
 
 $("photos").addEventListener("change", async (e) => {
-  const files = [...e.target.files].slice(0, 6 - (state.story || []).length);
-  state.story = (state.story || []).filter((s) => s.img.startsWith("data:"));
-  for (const f of files) state.story.push({ img: await shrink(f), caption: "" });
+  state.story = (state.story || []).filter((s) => !s.img.startsWith("img/"));
+  const files = [...e.target.files].slice(0, 6 - state.story.length);
   e.target.value = "";
-  drawStory(); changed();
+  for (const f of files) {
+    let blob;
+    try { blob = await shrink(f); } catch { toast("That file isn't a photo we can read"); continue; }
+    const item = { img: URL.createObjectURL(blob), caption: "", pos: "50% 40%", state: "up" };
+    state.story.push(item); drawStory();
+    upload(blob).then((url) => { item.img = url; item.state = "ok"; }).catch(async () => { item.img = await toDataUrl(blob); item.state = "local"; })
+      .finally(() => { drawStory(); changed(); });
+  }
 });
 
+async function upload(blob) {
+  const r = await fetch("/api/photo", { method: "POST", headers: { "content-type": blob.type }, body: blob });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+  return (await r.json()).url;
+}
+const toDataUrl = (blob) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
+
+// Longest side 1400 px, JPEG, stepped down until it fits the 900 KB upload limit.
 function shrink(file) {
   return new Promise((res, rej) => {
     const img = new Image();
-    img.onload = () => {
-      const s = Math.min(1, 720 / Math.max(img.width, img.height));
+    img.onload = async () => {
+      const s = Math.min(1, 1400 / Math.max(img.width, img.height));
       const c = document.createElement("canvas");
       c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(img.src);
-      res(c.toDataURL("image/jpeg", 0.78));
+      for (const q of [0.82, 0.72, 0.6, 0.5]) {
+        const b = await new Promise((r) => c.toBlob(r, "image/jpeg", q));
+        if (b && b.size < 880_000) return res(b);
+      }
+      rej(new Error("too big"));
     };
     img.onerror = rej;
     img.src = URL.createObjectURL(file);
@@ -126,7 +163,7 @@ function push() {
 }
 pv.addEventListener("load", push);
 
-const linkCfg = () => ({ ...state, story: (state.story || []).filter((s) => !s.img.startsWith("data:")) });
+const linkCfg = () => ({ ...state, story: (state.story || []).filter((s) => /^(https:|img\/)/.test(s.img)).map(({ img, caption, pos }) => ({ img, caption, pos })) });
 async function inviteUrl(name) {
   const u = new URL("/", location.origin);
   if (name) u.searchParams.set("to", name);
@@ -136,8 +173,8 @@ async function inviteUrl(name) {
 
 async function drawGuests() {
   const names = $("guests").value.split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 300);
-  const hasLocalPhotos = (state.story || []).some((s) => s.img.startsWith("data:"));
-  $("linkNote").textContent = hasLocalPhotos ? "Links carry everything except your uploaded photos. Download the file to share it with photos." : "";
+  const local = (state.story || []).filter((s) => s.state === "local").length;
+  $("linkNote").textContent = local ? `${local} photo${local > 1 ? "s" : ""} didn't upload, so ${local > 1 ? "they stay" : "it stays"} out of the links. Download the file to keep ${local > 1 ? "them" : "it"}, or try adding ${local > 1 ? "them" : "it"} again.` : "";
   const rows = await Promise.all(names.map(async (n) => {
     const url = await inviteUrl(n);
     const msg = `${n}, ${state.groom} and ${state.bride} are getting married and want you there. Open your invite: ${url}`;
@@ -200,8 +237,8 @@ Look: ${lookLine()} A marigold toran along the top, Mukta for body text. Respect
 }
 
 function lookLine() {
-  const t = getTheme(state.theme || DEFAULT_THEME); const v = themeVars(t);
-  return `"${t.name}": page colours ${v["--night"]} to ${v["--peacock"]}, accent ${v["--marigold"]}, metal ${v["--gold-1"]} and ${v["--gold-2"]}, door wood ${v["--door-1"]}, seal ${v["--seal-2"]}, names in ${t.s[2]}.`;
+  const d = parseDesign(state.theme || DEFAULT_DESIGN), c = colours(d.format).find((x) => x.id === d.colour);
+  return `"${fmt(d.format).name}" style invite with ${ART[d.art].name.toLowerCase()} artwork in ${c.name} colours (${c.swatch.join(", ")}).`;
 }
 
 async function copy(text, msg) {
@@ -216,28 +253,35 @@ function toast(msg) {
   clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 3200);
 }
 
-let fPal = "", fSty = "";
+let fFmt = "", fArt = "";
 function drawGallery() {
-  const list = THEMES.filter((t) => (!fPal || t.palette === fPal) && (!fSty || t.style === fSty));
-  $("designCount").textContent = `${list.length} of ${THEMES.length} designs`;
-  const ini = esc((state.groom || "K")[0] + " " + (state.bride || "M")[0]);
-  $("gallery").innerHTML = list.map((t) => {
-    const v = Object.entries(themeVars(t)).map(([k, x]) => `${k}:${String(x).replace(/"/g, "'")}`).join(";");
-    return `<button type="button" class="mini" data-theme="${t.id}" aria-pressed="${t.id === (state.theme || DEFAULT_THEME)}" style="${esc(v)}" title="${esc(t.name)}">
-      <span class="m-card"><span class="m-door"><i></i><b></b></span><span class="m-door"><i></i><b></b></span><span class="m-seal">${ini}</span></span>
-      <span class="m-label"><b>${esc(t.paletteName)}</b>${esc(t.styleName)}</span></button>`;
-  }).join("");
-  const chip = (id, label, on, sw) => `<button type="button" class="chip" data-f="${id}" aria-pressed="${on}">${sw ? sw.map((c) => `<i style="background:${c}"></i>`).join("") : ""}${esc(label)}</button>`;
-  $("paletteChips").innerHTML = chip("p:", "All colours", !fPal) + PALETTES.map((p) => chip("p:" + p.id, p.name, fPal === p.id, p.swatch.slice(0, 2))).join("");
-  $("styleChips").innerHTML = chip("s:", "All styles", !fSty) + STYLES.map((x) => chip("s:" + x.id, x.name, fSty === x.id)).join("");
+  const cur = parseDesign(state.theme || DEFAULT_DESIGN);
+  // With no filter, one card per style so the first screen shows 39 different invites.
+  const cards = !fFmt && !fArt ? READY.map((f) => ({ f, a: cur.format === f.id ? cur.art : "mandala" }))
+    : READY.flatMap((f) => ART_IDS.map((a) => ({ f, a }))).filter((x) => (!fFmt || x.f.id === fFmt) && (!fArt || x.a === fArt));
+  $("designCount").textContent = `${READY.length} invite styles x ${ART_IDS.length} art styles x 9 colours = ${totalDesigns().toLocaleString("en-IN")} designs`;
+  $("gallery").innerHTML = cards.map(({ f, a }) => {
+    const on = cur.format === f.id && cur.art === a;
+    return `<button type="button" class="card" data-pick="${f.id}.${a}" aria-pressed="${on}" title="${esc(f.name)}, ${esc(ART[a].name)}">
+      <img loading="lazy" src="/img/thumbs/${f.id}.${a}.jpg" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'${esc(f.name)}'}))">
+      <span class="m-label"><b>${esc(f.name)}</b>${esc(ART[a].name)}</span></button>`;
+  }).join("") || `<p class="help">Nothing matches. Clear a filter.</p>`;
+  const chip = (id, label, on) => `<button type="button" class="chip" data-f="${id}" aria-pressed="${on}">${esc(label)}</button>`;
+  $("paletteChips").innerHTML = chip("f:", "All styles", !fFmt) + READY.map((f) => chip("f:" + f.id, f.name, fFmt === f.id)).join("");
+  $("styleChips").innerHTML = chip("a:", "All art", !fArt) + ART_IDS.map((a) => chip("a:" + a, ART[a].name, fArt === a)).join("");
+  $("colourRow").innerHTML = `<span class="cr-label">${esc(fmt(cur.format).name)}, ${esc(ART[cur.art].name)}. Colour:</span>` + colours(cur.format).map((c) =>
+    `<button type="button" class="sw" data-colour="${c.id}" aria-pressed="${c.id === cur.colour}" title="${esc(c.name)}" style="background:linear-gradient(135deg, ${c.swatch[0]} 50%, ${c.swatch[1]} 50%)"><span class="sr">${esc(c.name)}</span></button>`).join("");
 }
 document.querySelector(".designs").addEventListener("click", (e) => {
   const c = e.target.closest("[data-f]");
-  if (c) { const [k, v] = c.dataset.f.split(":"); if (k === "p") fPal = v; else fSty = v; drawGallery(); return; }
-  const m = e.target.closest("[data-theme]");
-  if (m) { state.theme = m.dataset.theme; drawGallery(); changed(); toast(`${getTheme(state.theme).name} selected`); }
+  if (c) { const [k, v] = c.dataset.f.split(":"); if (k === "f") fFmt = v; else fArt = v; drawGallery(); return; }
+  const cur = parseDesign(state.theme || DEFAULT_DESIGN);
+  const card = e.target.closest("[data-pick]");
+  if (card) { const [f, a] = card.dataset.pick.split("."); state.theme = designId(parseDesign(`${f}.${a}.${f === cur.format ? cur.colour : ""}`)); if (!fFmt && !fArt) fFmt = f; }
+  const sw = e.target.closest("[data-colour]");
+  if (sw) state.theme = designId({ ...cur, colour: sw.dataset.colour });
+  if (card || sw) { drawGallery(); changed(); }
 });
-const fl = document.createElement("link"); fl.rel = "stylesheet"; fl.href = fontHref(FONTS); document.head.appendChild(fl);
 
 fill();
 drawGallery();
