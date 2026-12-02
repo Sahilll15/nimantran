@@ -163,13 +163,28 @@ function push() {
 }
 pv.addEventListener("load", push);
 
-const linkCfg = () => ({ ...state, story: (state.story || []).filter((s) => /^(https:|img\/)/.test(s.img)).map(({ img, caption, pos }) => ({ img, caption, pos })) });
+const linkCfg = () => ({ ...state, waMsg: undefined, story: (state.story || []).filter((s) => /^(https:|img\/)/.test(s.img)).map(({ img, caption, pos }) => ({ img, caption, pos })) });
+const shortIds = new Map();
+// Short id from the server; falls back to the long hash link if the upload fails.
+async function shortId(cfg) {
+  const body = JSON.stringify(cfg);
+  if (!shortIds.has(body)) shortIds.set(body, fetch("/api/invite", { method: "POST", body }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((j) => j.id).catch(() => null));
+  return shortIds.get(body);
+}
 async function inviteUrl(name) {
   const u = new URL("/", location.origin);
+  const cfg = linkCfg();
+  const id = await shortId(cfg);
+  if (id) u.searchParams.set("i", id);
   if (name) u.searchParams.set("to", name);
-  u.hash = "i=" + (await encodeConfig(linkCfg()));
+  if (!id) u.hash = "i=" + (await encodeConfig(cfg));
   return u.toString();
 }
+const DEFAULT_MSG = "{name}, {groom} and {bride} are getting married and want you there. Open your invite: {link}";
+const fillMsg = (tpl, name, url) => {
+  const t = (tpl || DEFAULT_MSG).replace(/\{(name|groom|bride|link)\}/g, (_, k) => ({ name, groom: state.groom, bride: state.bride, link: url }[k]));
+  return /\{link\}/.test(tpl || DEFAULT_MSG) ? t : `${t} ${url}`;
+};
 
 async function drawGuests() {
   const names = $("guests").value.split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 300);
@@ -177,7 +192,7 @@ async function drawGuests() {
   $("linkNote").textContent = local ? `${local} photo${local > 1 ? "s" : ""} didn't upload, so ${local > 1 ? "they stay" : "it stays"} out of the links. Download the file to keep ${local > 1 ? "them" : "it"}, or try adding ${local > 1 ? "them" : "it"} again.` : "";
   const rows = await Promise.all(names.map(async (n) => {
     const url = await inviteUrl(n);
-    const msg = `${n}, ${state.groom} and ${state.bride} are getting married and want you there. Open your invite: ${url}`;
+    const msg = fillMsg(state.waMsg, n, url);
     return `<li><span>${esc(n)}</span><span class="row">
       <button type="button" class="btn ghost small" data-copy="${esc(url)}">Copy</button>
       <a class="btn wa small" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">WhatsApp</a></span></li>`;

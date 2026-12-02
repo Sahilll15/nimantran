@@ -1,6 +1,7 @@
 export const DEMO = {
   theme: "doors.jaali.udaipur",
   blessing: "॥ श्री गणेशाय नमः ॥",
+  waMsg: "",
   groom: "Kabir",
   bride: "Meera",
   groomFamily: "Son of Smt. Nandini & Shri Arvind Malhotra",
@@ -51,6 +52,15 @@ export async function decodeConfig(s) {
 
 export async function loadConfig() {
   if (window.__INVITE__) return window.__INVITE__;
+  const sid = new URLSearchParams(location.search).get("i");
+  if (sid) {
+    try {
+      const r = await fetch("/api/invite?id=" + encodeURIComponent(sid));
+      if (r.ok) return { ...DEMO, story: [], ...(await r.json()) };
+    } catch (e) {
+      console.warn("Short invite failed to load", e);
+    }
+  }
   const m = location.hash.match(/i=([A-Za-z0-9_-]+)/);
   if (m) {
     try {
