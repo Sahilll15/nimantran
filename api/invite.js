@@ -1,19 +1,16 @@
 import { put, head } from "@vercel/blob";
 
 const MAX = 200_000;
-const ID = /^[a-z0-9]{10}$/;
+const ID = /^[a-f0-9]{32}$/;
 
-async function idFor(text) {
-  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
-  return [...h].map((b) => b.toString(36)).join("").replace(/[^a-z0-9]/g, "").slice(0, 10);
-}
+const newId = () => crypto.randomUUID().replace(/-/g, "");
 
 export async function POST(req) {
   const text = await req.text();
   if (!text || text.length > MAX) return Response.json({ error: "Invite too large." }, { status: 413 });
   try { JSON.parse(text); } catch { return Response.json({ error: "Bad invite." }, { status: 400 }); }
-  const id = await idFor(text);
-  await put(`invites/${id}.json`, text, { access: "public", contentType: "application/json", addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 31536000 });
+  const id = newId();
+  await put(`invites/${id}.json`, text, { access: "public", contentType: "application/json", addRandomSuffix: false, allowOverwrite: false, cacheControlMaxAge: 31536000 });
   return Response.json({ id });
 }
 
